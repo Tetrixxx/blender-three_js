@@ -1,0 +1,36 @@
+Tunyacsáp háza
+
+## Ház alapja(arc): cylinder
+- Méreteztem a Z tengelyen
+- Kijelöltem a felső csúcsokat és méretezéssel széthúztam őket
+- Kijelöltem az alsó csúcsokat és méretezéssel széthúztam őket is
+
+## Szemöldök: cube
+- Méretezéssel az y tengelyen szélesítettem és az x tengelyen összenyomtan téglalap alakúvá
+- Elhelyeztem a location paraméterek beállításával
+
+## Orr: cube
+- Méretezéssel összehúztam a tetejét és kiszélesítettem az alját
+- Elhelyeztem a location paraméterek beállításával
+
+## Szemek: cylinder
+- Méretezéssel megfelelő méretűre állítottam az alakzatot
+- Elforgattam 90 fokkal az y tengelyen
+- Bepozicionáltam a location paraméterek beállításával
+- Lemásoltam és beillesztettem az alakzatot
+- Az y tengelyen a helyzetét az új objektumnak, a régi -1-szeresére állítottam
+- Insert face és extrude regionnel benyomtam az ablakok helyét
+
+## Fülek: cube
+- Méreteztem a Z tengelyen
+- Kijelöltem a felső csúcsokat és méretezéssel összehúztam őket
+- Kijelöltem az alsó csúcsokat és méretezéssel széthúztam őket
+- Elhelyeztem a location paraméterek beállításával
+- Lemásoltam és beillesztettem az alakzatot
+- Az y tengelyen a helyzetét az új objektumnak, a régi -1-szeresére állítottam
+
+## Ajtó/Száj: cylinder
+- Méreteztem, formáztam és forgattam, hogy ajtó alakja legyen
+- Helyére pozícionáltam
+- Adtam egy boolean modifiert a ház alapjának, hogy kivágjam az ajtó cylinderrel a helyét
+

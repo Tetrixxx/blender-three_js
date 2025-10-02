@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="hu">
+
+<head>
+    <meta charset=utf-8>
+    <title>ThreeJs Blender Geometry + Material Example</title>
+    <style>
+        body { margin: 0; overflow: hidden }
+        canvas { width: 100%; height: 100% }
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 10px;
+            width: 50%;
+            text-align: left;
+            z-index: 100;
+            display:block;
+            color: cyan;
+            opacity: 1.0;
+        }
+        #info a { color: #f00; font-weight: bold; text-decoration: underline; cursor: pointer }
+        #info1 {
+            padding-left: 80%;
+            position: absolute;
+            float: right;
+            top: 20px;
+            left: 10px;
+            width: 50%;
+            text-align: left;
+            z-index: 100;
+            display:block;
+            color: cyan;
+            opacity: 1.0;
+        }
+    </style>
+</head>
+
+<body>
+
+<div id="info">
+    <p id="infopanel">Korfanti Dániel Mihály<br/>Neptun kód: RKXJ3O<br/>Programtervező informatika szak<br/>2024/2025 1.félév</p>
+</div>
+<div id="info1">
+    <p id="infopanel2">I : Infópanel eltűntetése és megjelenítése<br/>D : Nap ki és bekapcsolása<br/>M : Hold ki és bekapcsolása<br/>X : A hóember kalapja megemelkedik és visszamegy a helyére</p>
+</div>
+
+
+
+<script async src="./dist/es-module-shims.js"></script>
+<script type="importmap">
+    {
+        "imports": {
+            "three": "./js-r167/build/three.module.js",
+            "OBJLoader": "./js-r167/examples/jsm/loaders/OBJLoader.js",
+            "MTLLoader": "./js-r167/examples/jsm/loaders/MTLLoader.js",
+            "OrbitControls": "./js-r167/examples/jsm/controls/OrbitControls.js"
+        }
+    }
+</script>
+
+
+<script type="module">
+    import * as THREE from 'three';
+    import { OBJLoader } from 'OBJLoader';
+    import { MTLLoader } from 'MTLLoader';
+    import { OrbitControls } from 'OrbitControls';
+
+    // Globális változók
+    let WIDTH, HEIGHT, aspectRatio;
+    let scene, camera;
+    let meshLoaded;
+    let renderer;
+    let controls;
+    let group;
+    let group2;
+    let group3
+    let i = 0;
+    let b = true;
+    let infoPanel;
+    let clock = new THREE.Clock();
+    let pos = 1;
+    let dLight;
+    let mLight;
+    let direction = 1;
+    let moveAmount = 0;
+    let isAnimating = false;
+    let cycles = 0;
+    let box1;
+    let box2;
+
+    init();
+    loader();
+
+
+    function loader() {
+        let files = [
+            { obj: 'spongebob.obj', mtl: 'spongebob.mtl', position: { x: -15, y: -0.5, z: 0 } },
+            { obj: 'tunyacsap.obj', mtl: 'tunyacsap.mtl', position: { x: -20, y: 18, z: -20 } }
+        ];
+
+        files.forEach(file => {
+            new MTLLoader()
+                .load(file.mtl, function (materials) {
+                    materials.preload();
+                    new OBJLoader()
+                        .setMaterials(materials)
+                        .load(file.obj, function (object) {
+                            console.log(object);
+                            object.traverse(function (child) {
+                                if (child instanceof THREE.Mesh) {
+                                    child.scale.set(3, 3, 3);
+                                    child.rotateY( -Math.PI / 2);
+                                    child.material.side = THREE.FrontSide;
+                                    child.castShadow = true;
+                                    child.receiveShadow = true;
+                                }
+                            });
+                            object.position.set(file.position.x, file.position.y, file.position.z);
+                            scene.add(object);
+                        });
+                });
+        });
+    }
+
+
+    function init() {
+        infoPanel = document.getElementById('infopanel');
+        // Böngésző ablakméret lekérése és méretarány számítása
+        HEIGHT = window.innerHeight;
+        WIDTH = window.innerWidth;
+        aspectRatio = WIDTH / HEIGHT;
+
+        // Színtér létrehozása
+        scene = new THREE.Scene();
+
+        // Renderer létrehozása és DOM-hoz adása
+        renderer = new THREE.WebGLRenderer( { antialias: true } );
+        renderer.setSize( WIDTH, HEIGHT );
+        renderer.setClearColor( 0x202020 );
+        document.body.appendChild( renderer.domElement );
+
+        // Kamera létrehozása és vetítési paramétereinek beállítása
+        camera = new THREE.PerspectiveCamera( 75, aspectRatio, 0.1, 1000 );
+        controls = new OrbitControls( camera, renderer.domElement );
+        camera.position.set( 0, 25, 50);
+
+        const textureLoader = new THREE.TextureLoader();
+        const texture1 = textureLoader.load("./texture1.jpg");
+        const texture2 = textureLoader.load("./texture2.jpg");
+
+        // Betöltött objektum színtérhez adása
+        scene.add( meshLoaded );
+
+
+        const geometry = new THREE.PlaneGeometry(150, 150);
+        const material_ground = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const plane = new THREE.Mesh(geometry, material_ground);
+        plane.rotation.x = -Math.PI / 2;
+
+        // Terület hozzáadása
+        scene.add(plane);
+
+        group = new THREE.Group();
+        group2 = new THREE.Group();
+        group3 = new THREE.Group();
+        box1 = new THREE.Group();
+        box2 = new THREE.Group();
+        const snowballGroup = new THREE.Group();
+
+        // Hozzáadunk egy drótvázas anyagot
+        const material = new THREE.MeshPhongMaterial({map : texture1});
+        const snowballMaterial = new THREE.MeshPhongMaterial({ color: 0xe6ecf0 });
+        const material2 = new THREE.MeshPhongMaterial({ color: 0x993300});
+        const material3 = new THREE.MeshPhongMaterial({map : texture2});
+        const material4 = new THREE.MeshPhongMaterial({ color: 0xff6600});
+        const material5 = new THREE.MeshPhongMaterial({ color: 0x000000});
+        const goldMaterial = new THREE.MeshPhongMaterial({ color: 0xFFD700 });
+        const redMaterial = new THREE.MeshPhongMaterial({ color: 0xFF0000 });
+        const blueMaterial = new THREE.MeshPhongMaterial({ color: 0x0000FF });
+        const greenMaterial = new THREE.MeshPhongMaterial({ color: 0x008000 });
+
+        //Hógömb kupac
+        for (let i = 0; i < 20; i++) {
+            const radius = 1 + Math.random() * 0.5;
+            const snowball = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 32), snowballMaterial);
+            const x = Math.random() * - 20 - 5;
+            const y = radius;
+            const z = Math.random() * 10 + 7;
+            snowball.position.set(x, y, z);
+            snowball.castShadow = true; snowball.receiveShadow = true;
+            snowballGroup.add(snowball);
+        }
+        snowballGroup.castShadow = true;
+        snowballGroup.receiveShadow = true;
+        scene.add(snowballGroup);
+
+        // Ajándékok
+        const boxGeometry = new THREE.BoxGeometry(5, 5, 5);
+
+        const presentBox = new THREE.Mesh(boxGeometry, goldMaterial);
+        const presentBox2 = new THREE.Mesh(boxGeometry, blueMaterial);
+
+        box1.add(presentBox);
+        box2.add(presentBox2);
+
+
+        // Szalagok
+        const ribbonWidth = 0.5;
+        const ribbonThickness = 0.5;
+
+        // Hotórizonztális szalag
+        const ribbonX1 = new THREE.Mesh(new THREE.BoxGeometry(5 + ribbonThickness, ribbonWidth, ribbonThickness), redMaterial);
+        ribbonX1.position.y = 2.5;
+        ribbonX1.castShadow = true;
+        ribbonX1.recieveShadow = true;
+        box1.add(ribbonX1);
+
+        const ribbonX2 = ribbonX1.clone();
+        ribbonX2.position.y = -2.5;
+        box1.add(ribbonX2);
+
+        // Vertikális szalag
+        const ribbonY1 = new THREE.Mesh(new THREE.BoxGeometry(ribbonWidth, 5 + ribbonThickness, ribbonThickness), redMaterial);
+        ribbonY1.position.x = 2.5;
+        box1.add(ribbonY1);
+
+        const ribbonY2 = ribbonY1.clone();
+        ribbonY2.position.x = -2.5;
+        box1.add(ribbonY2);
+
+        // Csomó
+        const loopRadius = 0.75;
+        const loopThickness = 0.2;
+        const loopSegments = 32;
+        const loopGeometry = new THREE.TorusGeometry(loopRadius, loopThickness, loopSegments, loopSegments);
+
+        const bowLoop1 = new THREE.Mesh(loopGeometry, redMaterial);
+        bowLoop1.rotation.x = Math.PI / 2;
+        bowLoop1.position.y = 2.5 + loopRadius;
+        box1.add(bowLoop1);
+
+        const bowLoop2 = bowLoop1.clone();
+        bowLoop2.rotation.z = Math.PI / 2;
+        box1.add(bowLoop2);
+
+        // CSomó hozzáadása
+        const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(loopThickness, loopSegments, loopSegments), redMaterial);
+        bowKnot.position.y = 2.5 + loopRadius;
+        box1.add(bowKnot);
+
+        // ajándék hozzáadása
+        scene.add(box1);
+        box1.position.set(17, 2.5, 10);
+
+        // Hotórizonztális szalag
+        const ribbonX3 = new THREE.Mesh(new THREE.BoxGeometry(5 + ribbonThickness, ribbonWidth, ribbonThickness), greenMaterial);
+        ribbonX3.position.y = 2.5;
+        box2.add(ribbonX3);
+
+        const ribbonX4 = ribbonX3.clone();
+        ribbonX2.position.y = -2.5;
+        box2.add(ribbonX4);
+
+        // Vertikális szalag
+        const ribbonY3 = new THREE.Mesh(new THREE.BoxGeometry(ribbonWidth, 5 + ribbonThickness, ribbonThickness), greenMaterial);
+        ribbonY3.position.x = 2.5;
+        box2.add(ribbonY3);
+
+        const ribbonY4 = ribbonY3.clone();
+        ribbonY4.position.x = -2.5;
+        box2.add(ribbonY4);
+
+        const bowLoop3 = new THREE.Mesh(loopGeometry, greenMaterial);
+        bowLoop3.rotation.x = Math.PI / 2;
+        bowLoop3.position.y = 2.5 + loopRadius;
+        box2.add(bowLoop3);
+
+        const bowLoop4 = bowLoop3.clone();
+        bowLoop4.rotation.z = Math.PI / 2;
+        box2.add(bowLoop4);
+
+        // Csomó hozzáadása
+        const bowKnot2 = new THREE.Mesh(new THREE.SphereGeometry(loopThickness, loopSegments, loopSegments), greenMaterial);
+        bowKnot2.position.y = 2.5 + loopRadius;
+        box2.add(bowKnot2);
+
+        box1.rotation.y = (Math.PI / 16);
+        box2.rotation.y = (Math.PI / 2);
+
+
+        box1.castShadow = true;
+        box2.castShadow = true;
+        box1.receiveShadow = true;
+        box2.receiveShadow = true;
+
+        // Ajándék hozzáadása
+        scene.add(box2);
+        box2.position.set(25, 2.5, 13);
+
+        // Hóember alsó gömbje
+        const bottomSphere = new THREE.Mesh(new THREE.SphereGeometry(2, 32, 32), material);
+        bottomSphere.receiveShadow = true;
+        bottomSphere.castShadow =  true;
+        bottomSphere.position.set(0, 5, 0);
+        bottomSphere.scale.set(2.5, 2.5, 2.5);
+        group.add(bottomSphere);
+
+        // Hóember középső gömbje
+        const middleSphere = new THREE.Mesh(new THREE.SphereGeometry(1.75, 32, 32), material);
+        middleSphere.receiveShadow = true;
+        middleSphere.castShadow =  true;
+        middleSphere.position.set(0, 11, 0);
+        middleSphere.scale.set(2, 2, 2);
+        group.add(middleSphere);
+
+        // Hóember felső gömbje
+        const topSphere = new THREE.Mesh(new THREE.SphereGeometry(1.25, 32, 32), material);
+        topSphere.receiveShadow = true;
+        topSphere.castShadow =  true;
+        topSphere.position.set(0, 15, 0);
+        topSphere.scale.set(1.5, 1.5, 1.5);
+        group.add(topSphere);
+        // Hóember orra (kúp)
+        const nose = new THREE.Mesh(new THREE.ConeGeometry(0.5, 2, 32), material4);
+        nose.receiveShadow = true;
+        nose.castShadow =  true;
+        nose.position.set(0, 15, 2.5);
+        nose.rotation.x = Math.PI / 2;
+        group.add(nose);
+
+        // Hóember szemei
+        const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 10), material5);
+        leftEye.receiveShadow = true;
+        leftEye.castShadow =  true;
+        leftEye.position.set(-1, 15.5, 1.3654);
+        leftEye.scale.set(0.5, 0.5, 0.5);
+        group.add(leftEye);
+
+
+        const rightEye = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 10), material5);
+        rightEye.receiveShadow = true;
+        rightEye.castShadow =  true;
+        rightEye.position.set(1, 15.5, 1.3654);
+        rightEye.scale.set(0.5, 0.5, 0.5);
+        group.add(rightEye);
+
+        // Hóember karjai (henger)
+        const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 6, 10), material2);
+        leftArm.receiveShadow = true;
+        leftArm.castShadow =  true;
+        leftArm.position.set(-4, 11, 0);
+        leftArm.rotation.z = Math.PI / 4;
+        group.add(leftArm);
+
+        const rightArm = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 6, 10), material2);
+        rightArm.receiveShadow = true;
+        rightArm.castShadow = true;
+        rightArm.position.set(4, 11, 0);
+        rightArm.rotation.z = -Math.PI / 4;
+        group3.add(rightArm);
+
+        // Hóember kalapja (henger)
+        const hatBase = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 1, 32), material3);
+        hatBase.position.set(0, 17, 0);
+        hatBase.rotation.y = Math.PI / 3;
+        hatBase.receiveShadow = true;
+        hatBase.castShadow = true;
+        group2.add(hatBase);
+
+        const hatTop = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 2, 32), material3);
+        hatTop.position.set(0, 18.5, 0);
+        hatTop.rotation.y = Math.PI / 3;
+        hatTop.receiveShadow = true;
+        hatTop.castShadow = true;
+        group2.add(hatTop);
+
+
+        let ambientLight = new THREE.AmbientLight( 0xffffff, 2 );
+        ambientLight.castShadow = true;
+        scene.add( ambientLight );
+
+        dLight = new THREE.SpotLight( 0xf0d292, 0);
+        dLight.position.set( 300, 1000, 100 );
+        dLight.angle = Math.PI / 16;
+        dLight.intensity = 10000000;
+        dLight.castShadow = true;
+        dLight.receiveShadow = true;
+        scene.add( dLight );
+
+        mLight = new THREE.SpotLight( 0xd9edfa, 0);
+        mLight.position.set( -200, 1000, 100 );
+        mLight.angle = Math.PI / 30;
+        mLight.intensity = 0;
+        mLight.castShadow = true;
+        mLight.receiveShadow = true;
+        scene.add( mLight );
+
+        scene.add(group);
+        scene.add(group2);
+        scene.add(group3);
+
+        // Az ablak átméretezése esetén visszahívható függvény megadása
+        window.addEventListener( 'resize', handleWindowResize, false );
+
+        camera.lookAt( scene.position.x, scene.position.y, scene.position.z );
+        // Kamera vezérlés
+        controls = new OrbitControls( camera, renderer.domElement );
+        controls.rotateSpeed = 5.0;
+        controls.panSpeed = 1.0;
+        controls.target = new THREE.Vector3(0,10,0);
+
+        // Animáció indítása
+        animate();
+    }
+
+    function handleWindowResize() {
+        // Az ablak átméretezése esetén a kamera vetítési paraméterek újraszámolása
+        HEIGHT = window.innerHeight;
+        WIDTH = window.innerWidth;
+        renderer.setSize( WIDTH, HEIGHT );
+        camera.aspect = WIDTH / HEIGHT;
+        camera.updateProjectionMatrix();
+
+        render();
+    }
+
+
+
+    function hatMovement() {
+        if (isAnimating) {
+            group2.position.y += direction;
+            moveAmount += direction;
+
+            if (moveAmount >= 3 || moveAmount <= 0) {
+                direction *= -1;
+                cycles++;
+            }
+            if (cycles < 2) {
+                requestAnimationFrame(hatMovement);
+            } else {
+                isAnimating = false;
+            }
+            animate();
+        }
+    }
+
+    function armMovement() {
+        const elapsed = Date.now() - startTime;
+        group3.position.y = Math.sin(elapsed * 0.004) + 1.5;
+        group3.position.x = Math.sin(elapsed * 0.0001) - 0.5;
+    }
+
+    let startTime = Date.now();
+    setInterval(armMovement, 16);
+
+    
+    function animate() {
+        // Újabb képkocka rajzolásának kérése.
+        // Maximálisan 60 FPS-t biztosít a rendszer.
+        requestAnimationFrame( animate );
+        controls.update();
+        render();
+
+    }
+
+    function render() {
+        // 3D -> 2D vetített kép kiszámítása.
+        // scene 3D színtér képe a camera kamera szemszögéből.
+        renderer.render(scene, camera);
+    }
+
+    let d = true;
+    let m = false;
+    document.addEventListener('keydown', function(event) {
+        if (event.key === 'I' || event.key === 'i') {
+            let info = document.getElementById('info');
+            if (info.style.display === 'none') {
+                info.style.display = 'block';
+            } else {
+                info.style.display = 'none';
+            }
+        }
+        if (event.key === 'I' || event.key === 'i') {
+            let info = document.getElementById('info1');
+            if (info.style.display === 'none') {
+                info.style.display = 'block';
+            } else {
+                info.style.display = 'none';
+            }
+        }
+        if (event.key === 'D' || event.key === 'd') {
+            if (d) {
+                dLight.intensity = 0;
+            } else {
+                dLight.intensity = 10000000;
+            }
+            d = !d;
+        }
+        if (event.key === 'M' || event.key === 'm') {
+            if (!m) {
+                mLight.intensity = 1000000;
+            } else {
+                mLight.intensity = 0;
+            }
+            m = !m;
+        }
+        if (event.key === 'x' || event.key === 'X') {
+            if (!isAnimating) {
+                isAnimating = true;
+                moveAmount = 0;
+                direction = 1;
+                cycles = 0;
+                hatMovement();
+            } else {
+                isAnimating = false;
+            }
+        }
+    });
+
+
+
+
+</script>
+</body>
+</html>
